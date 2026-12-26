@@ -4,7 +4,7 @@
 
 Script Creador Por Toki | [@Toki-2626](https://www.youtube.com/@Toki-2626) en YouTube
 
-> Este script es opensource modificable siempre que dejes los créditos intactos =)
+> Este script es opensource modificable siempre que dejes los créditos intactos 
 >
 > **Script Gratis OpenSource** — si pagaste por este script eres idiota
 
