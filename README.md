@@ -9,7 +9,7 @@ Script Creador Por Toki | [@Toki-2626](https://www.youtube.com/@Toki-2626) en Yo
 > **Script Gratis OpenSource** — si pagaste por este script eres idiota
 
 Bot para **Minecraft Pocket Edition 0.15.10** (protocolo 84) pensado para
-probarse contra servidores locales antiguos (PocketMine-MP 2.0.0 )
+probarse contra servidores locales o publicos antiguos (PocketMine-MP 2.0.0 )
 
 ## Instalación
 
