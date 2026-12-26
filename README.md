@@ -122,7 +122,7 @@ sustituye. Para borrar el recuerdo, elimina ese archivo.
 Mcbot015/
 ├── mcbot_pe015.py      # El bot (único archivo necesario)
 ├── README.md           # Este documento
-├── LICENSE             # Licencia MIT
+├── LICENSE             # Licencia GNU GPL v3.0
 └── .gitignore          # Ignora config/logs/datos locales
 ```
 
