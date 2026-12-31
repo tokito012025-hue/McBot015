@@ -1,0 +1,1 @@
+Awui puedes dejar skins para que sea seleccionadas aleatoreamente.
