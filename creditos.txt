@@ -1,0 +1,27 @@
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                             TOKI MCBOT — CRÉDITOS                              ║
+║                    Creado por Toki | @Toki-2626 en YouTube                     ║
+╠══════════════════════════════════════╦═════════════════════════════════════════╣
+║ Componente / Apartado                ║ Crédito                                 ║
+╠══════════════════════════════════════╬═════════════════════════════════════════╣
+║ Creación del proyecto                ║ Toki | @Toki-2626 en YouTube            ║
+║ Código organizado por                ║ Toki                                    ║
+║ Decoración                           ║ ChatGPT                                 ║
+║ Decoración del Readme                ║ ChatGPT                                 ║
+║ Regex                                ║ ChatGPT                                 ║
+║ Paquetes, funciones, etc.            ║ Extraído de PocketMine y                ║
+║                                      ║ agregado por Toki                       ║
+║                                      ║ (PocketMine API License)                ║
+║ Readme                               ║ Toki Decorado por ChatGPT                               ║
+║ Corrección de errores de sintaxis    ║ ChatGPT                                 ║
+║ Traducciones automáticas             ║ ChatGPT                                 ║
+║ Texto corregido con corrección ortográfica     ║ ChatGPT                                 ║
+║ y bien estructurado                  ║                                         ║
+╚══════════════════════════════════════╩═════════════════════════════════════════╝
+
+
+
+Crédito original del proyecto:
+Script creado por Toki | @Toki-2626 en YouTube
+
+Licencia: GNU GPL v3.0 (GPL-3.0-only). Consulta el archivo LICENSE.
