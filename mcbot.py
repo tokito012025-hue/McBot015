@@ -7,6 +7,7 @@
 # Script creado por Toki | @Toki-2626 en youtube
 
 import base64
+import hashlib
 import heapq
 import ipaddress
 import json
@@ -15,6 +16,7 @@ import math
 import os
 import random
 import re
+import secrets
 import select
 import signal
 import socket
@@ -139,6 +141,11 @@ LOGIN_COMMAND = "/login toki8883"
 MAX_BOTS_HARD_LIMIT = 100
 WINDOW_SIZE = 2048
 MAX_SPLIT_SIZE = 128
+CAPTCHA_ESPERA_VERIFICACION = 2.0
+CAPTCHA_ESPERA_PROMPT = 0.6
+RESPAWN_INTERVALO = 0.9
+RESPAWN_MAX_INTENTOS = 3
+RESPAWN_GRACIA_SALUD = 0.6
 
 # Script creado por Toki | @Toki-2626 en youtube
 _CS_SUELO = 1
@@ -371,11 +378,15 @@ STRINGS = {"es": {
     "admin_title": "MENÚ DE ADMINISTRACIÓN — BOTS V2",
     "admin_speak": "Hablar", "admin_commands": "Ejecutar comandos", "admin_move": "Movimiento",
     "admin_skins": "Skins", "admin_manage": "Administrar bots", "admin_status": "Estado",
-    "admin_back": "Volver", "admin_exit": "Salir", "admin_farm": "FARM — activar, modos y estado", "farm_activate": "Activar FARM", "farm_deactivate": "Desactivar FARM", "farm_auto": "Modo AUTOMÁTICO", "farm_partial": "Modo AUTOMÁTICO PARCIAL", "farm_confirm": "Confirmar entrega parcial", "farm_cancel": "Cancelar solicitud parcial", "farm_status": "Estado FARM", "farm_drop": "Soltar madera (toda)",
+    "admin_back": "Volver", "admin_watch": "Vigilancia en vivo (Enter vuelve al menú)", "admin_exit": "Salir", "admin_farm": "FARM — activar, modos y estado", "farm_activate": "Activar FARM", "farm_deactivate": "Desactivar FARM", "farm_auto": "Modo AUTOMÁTICO", "farm_partial": "Modo AUTOMÁTICO PARCIAL", "farm_confirm": "Confirmar entrega parcial", "farm_cancel": "Cancelar solicitud parcial", "farm_status": "Estado FARM", "farm_drop": "Soltar madera (toda)",
     "target_ask": "¿A quién deseas controlar?", "target_individual": "Bot individual.",
     "target_all": "Todos los bots.", "bot_select_prompt": "Bot (número)",
     "bot_invalid": "Número de bot no válido.", "text_prompt": "Mensaje", "command_prompt": "Comando",
     "msg_sent_from": "Mensaje enviado desde {name}.", "cmd_sent_from": "Comando enviado desde {name}: {cmd}",
+    "msg_queued_from": "Mensaje en cola para {name}; se enviará cuando esté listo.",
+    "cmd_queued_from": "Comando en cola para {name}: {cmd} (se enviará cuando esté listo).",
+    "bot_not_connected": "El bot {name} no está conectado.",
+    "panel_queued_sent": "Enviado desde la cola: {text}",
     "no_bots_connected": "No hay bots conectados ahora mismo.", "choose_option": "Elige una opción",
     "skin_menu_consult": "Consultar skin actual", "skin_menu_random": "Skin aleatoria nueva",
     "skin_menu_route": "Seleccionar mediante ruta", "skin_current": "{name}: {skin} ({source})",
@@ -492,11 +503,15 @@ STRINGS["en"] = {
     "admin_title": "ADMINISTRATION MENU — BOTS V2",
     "admin_speak": "Talk", "admin_commands": "Run commands", "admin_move": "Movement",
     "admin_skins": "Skins", "admin_manage": "Manage bots", "admin_status": "Status",
-    "admin_back": "Back", "admin_exit": "Exit", "admin_farm": "FARM — enable, modes and status", "farm_activate": "Enable FARM", "farm_deactivate": "Disable FARM", "farm_auto": "AUTOMATIC mode", "farm_partial": "PARTIAL AUTOMATIC mode", "farm_confirm": "Confirm partial delivery", "farm_cancel": "Cancel partial request", "farm_status": "FARM status", "farm_drop": "Drop all wood",
+    "admin_back": "Back", "admin_watch": "Live watch (Enter returns to menu)", "admin_exit": "Exit", "admin_farm": "FARM — enable, modes and status", "farm_activate": "Enable FARM", "farm_deactivate": "Disable FARM", "farm_auto": "AUTOMATIC mode", "farm_partial": "PARTIAL AUTOMATIC mode", "farm_confirm": "Confirm partial delivery", "farm_cancel": "Cancel partial request", "farm_status": "FARM status", "farm_drop": "Drop all wood",
     "target_ask": "Who do you want to control?", "target_individual": "Individual bot.",
     "target_all": "All bots.", "bot_select_prompt": "Bot (number)",
     "bot_invalid": "Invalid bot number.", "text_prompt": "Message", "command_prompt": "Command",
     "msg_sent_from": "Message sent from {name}.", "cmd_sent_from": "Command sent from {name}: {cmd}",
+    "msg_queued_from": "Message queued for {name}; it will be sent when ready.",
+    "cmd_queued_from": "Command queued for {name}: {cmd} (it will be sent when ready).",
+    "bot_not_connected": "Bot {name} is not connected.",
+    "panel_queued_sent": "Sent from queue: {text}",
     "no_bots_connected": "No bots are connected right now.", "choose_option": "Choose an option",
     "skin_menu_consult": "See current skin", "skin_menu_random": "New random skin",
     "skin_menu_route": "Select by path", "skin_current": "{name}: {skin} ({source})",
@@ -613,11 +628,15 @@ STRINGS["pt"] = {
     "admin_title": "MENU DE ADMINISTRAÇÃO — BOTS V2",
     "admin_speak": "Falar", "admin_commands": "Executar comandos", "admin_move": "Movimento",
     "admin_skins": "Skins", "admin_manage": "Gerir bots", "admin_status": "Estado",
-    "admin_back": "Voltar", "admin_exit": "Sair", "admin_farm": "FARM — ativar, modos e estado", "farm_activate": "Ativar FARM", "farm_deactivate": "Desativar FARM", "farm_auto": "Modo AUTOMÁTICO", "farm_partial": "Modo AUTOMÁTICO PARCIAL", "farm_confirm": "Confirmar entrega parcial", "farm_cancel": "Cancelar solicitação parcial", "farm_status": "Estado FARM", "farm_drop": "Soltar madeira (toda)",
+    "admin_back": "Voltar", "admin_watch": "Vigilância em direto (Enter volta ao menu)", "admin_exit": "Sair", "admin_farm": "FARM — ativar, modos e estado", "farm_activate": "Ativar FARM", "farm_deactivate": "Desativar FARM", "farm_auto": "Modo AUTOMÁTICO", "farm_partial": "Modo AUTOMÁTICO PARCIAL", "farm_confirm": "Confirmar entrega parcial", "farm_cancel": "Cancelar solicitação parcial", "farm_status": "Estado FARM", "farm_drop": "Soltar madeira (toda)",
     "target_ask": "Quem deseja controlar?", "target_individual": "Bot individual.",
     "target_all": "Todos os bots.", "bot_select_prompt": "Bot (número)",
     "bot_invalid": "Número de bot inválido.", "text_prompt": "Mensagem", "command_prompt": "Comando",
     "msg_sent_from": "Mensagem enviada de {name}.", "cmd_sent_from": "Comando enviado de {name}: {cmd}",
+    "msg_queued_from": "Mensagem em fila para {name}; será enviada quando estiver pronto.",
+    "cmd_queued_from": "Comando em fila para {name}: {cmd} (será enviado quando estiver pronto).",
+    "bot_not_connected": "O bot {name} não está conectado.",
+    "panel_queued_sent": "Enviado da fila: {text}",
     "no_bots_connected": "Não há bots ligados neste momento.", "choose_option": "Escolha uma opção",
     "skin_menu_consult": "Ver skin atual", "skin_menu_random": "Nova skin aleatória",
     "skin_menu_route": "Selecionar por caminho", "skin_current": "{name}: {skin} ({source})",
@@ -734,11 +753,15 @@ STRINGS["de"] = {
     "admin_title": "VERWALTUNGSMENÜ — BOTS V2",
     "admin_speak": "Sprechen", "admin_commands": "Befehle ausführen", "admin_move": "Bewegung",
     "admin_skins": "Skins", "admin_manage": "Bots verwalten", "admin_status": "Status",
-    "admin_back": "Zurück", "admin_exit": "Beenden", "admin_farm": "FARM — aktivieren, Modi und Status", "farm_activate": "FARM aktivieren", "farm_deactivate": "FARM deaktivieren", "farm_auto": "AUTOMATISCHER Modus", "farm_partial": "TEILAUTOMATISCHER Modus", "farm_confirm": "Teillieferung bestätigen", "farm_cancel": "Teilantrag abbrechen", "farm_status": "FARM-Status", "farm_drop": "Alles Holz abwerfen",
+    "admin_back": "Zurück", "admin_watch": "Live-Überwachung (Enter kehrt zum Menü zurück)", "admin_exit": "Beenden", "admin_farm": "FARM — aktivieren, Modi und Status", "farm_activate": "FARM aktivieren", "farm_deactivate": "FARM deaktivieren", "farm_auto": "AUTOMATISCHER Modus", "farm_partial": "TEILAUTOMATISCHER Modus", "farm_confirm": "Teillieferung bestätigen", "farm_cancel": "Teilantrag abbrechen", "farm_status": "FARM-Status", "farm_drop": "Alles Holz abwerfen",
     "target_ask": "Wen möchten Sie steuern?", "target_individual": "Einzelner Bot.",
     "target_all": "Alle Bots.", "bot_select_prompt": "Bot (Nummer)",
     "bot_invalid": "Ungültige Bot-Nummer.", "text_prompt": "Nachricht", "command_prompt": "Befehl",
     "msg_sent_from": "Nachricht von {name} gesendet.", "cmd_sent_from": "Befehl von {name} gesendet: {cmd}",
+    "msg_queued_from": "Nachricht für {name} in Warteschlange; wird gesendet, sobald der Bot bereit ist.",
+    "cmd_queued_from": "Befehl für {name} in Warteschlange: {cmd} (wird gesendet, sobald der Bot bereit ist).",
+    "bot_not_connected": "Bot {name} ist nicht verbunden.",
+    "panel_queued_sent": "Aus Warteschlange gesendet: {text}",
     "no_bots_connected": "Derzeit sind keine Bots verbunden.", "choose_option": "Wählen Sie eine Option",
     "skin_menu_consult": "Aktuellen Skin ansehen", "skin_menu_random": "Neuer zufälliger Skin",
     "skin_menu_route": "Über Pfad auswählen", "skin_current": "{name}: {skin} ({source})",
@@ -855,11 +878,15 @@ STRINGS["fr"] = {
     "admin_title": "MENU D'ADMINISTRATION — BOTS V2",
     "admin_speak": "Parler", "admin_commands": "Exécuter des commandes", "admin_move": "Mouvement",
     "admin_skins": "Skins", "admin_manage": "Gérer les bots", "admin_status": "État",
-    "admin_back": "Retour", "admin_exit": "Quitter", "admin_farm": "FARM — activer, modes et état", "farm_activate": "Activer FARM", "farm_deactivate": "Désactiver FARM", "farm_auto": "Mode AUTOMATIQUE", "farm_partial": "Mode AUTOMATIQUE PARTIEL", "farm_confirm": "Confirmer la livraison partielle", "farm_cancel": "Annuler la demande partielle", "farm_status": "État FARM", "farm_drop": "Tout lâcher le bois",
+    "admin_back": "Retour", "admin_watch": "Surveillance en direct (Entrée revient au menu)", "admin_exit": "Quitter", "admin_farm": "FARM — activer, modes et état", "farm_activate": "Activer FARM", "farm_deactivate": "Désactiver FARM", "farm_auto": "Mode AUTOMATIQUE", "farm_partial": "Mode AUTOMATIQUE PARTIEL", "farm_confirm": "Confirmer la livraison partielle", "farm_cancel": "Annuler la demande partielle", "farm_status": "État FARM", "farm_drop": "Tout lâcher le bois",
     "target_ask": "Qui souhaitez-vous contrôler ?", "target_individual": "Bot individuel.",
     "target_all": "Tous les bots.", "bot_select_prompt": "Bot (numéro)",
     "bot_invalid": "Numéro de bot invalide.", "text_prompt": "Message", "command_prompt": "Commande",
     "msg_sent_from": "Message envoyé depuis {name}.", "cmd_sent_from": "Commande envoyée depuis {name} : {cmd}",
+    "msg_queued_from": "Message en file pour {name} ; il sera envoyé dès qu'il sera prêt.",
+    "cmd_queued_from": "Commande en file pour {name} : {cmd} (elle sera envoyée dès qu'il sera prêt).",
+    "bot_not_connected": "Le bot {name} n'est pas connecté.",
+    "panel_queued_sent": "Envoyé depuis la file : {text}",
     "no_bots_connected": "Aucun bot n'est connecté pour le moment.", "choose_option": "Choisissez une option",
     "skin_menu_consult": "Voir le skin actuel", "skin_menu_random": "Nouveau skin aléatoire",
     "skin_menu_route": "Sélectionner par chemin", "skin_current": "{name} : {skin} ({source})",
@@ -1238,21 +1265,174 @@ def _b64url(raw):
 
 
 # Script creado por Toki | @Toki-2626 en youtube
-def _jwt(payload_dict):
-    header = {"alg": "ES384", "x5c": [""]}
+def _b64url_decode(texto):
+    faltan = (-len(texto)) % 4
+    return base64.urlsafe_b64decode((texto + "=" * faltan).encode("ascii"))
+
+
+_ES384_P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff
+_ES384_A = _ES384_P - 3
+_ES384_N = 0xffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973
+_ES384_GX = 0xaa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7
+_ES384_GY = 0x3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f
+_ES384_G = (_ES384_GX, _ES384_GY)
+_ES384_SPKI = bytes.fromhex("3076301006072a8648ce3d020106052b8104002203620004")
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _es384_doble(punto):
+    x1, y1, z1 = punto
+    if z1 == 0 or y1 == 0:
+        return (0, 1, 0)
+    delta = z1 * z1 % _ES384_P
+    gamma = y1 * y1 % _ES384_P
+    beta = x1 * gamma % _ES384_P
+    alpha = 3 * (x1 - delta) * (x1 + delta) % _ES384_P
+    x3 = (alpha * alpha - 8 * beta) % _ES384_P
+    z3 = 2 * y1 * z1 % _ES384_P
+    y3 = (alpha * (4 * beta - x3) - 8 * gamma * gamma) % _ES384_P
+    return (x3, y3, z3)
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _es384_suma(p1, p2):
+    if p1[2] == 0:
+        return p2
+    if p2[2] == 0:
+        return p1
+    x1, y1, z1 = p1
+    x2, y2, z2 = p2
+    z1z1 = z1 * z1 % _ES384_P
+    z2z2 = z2 * z2 % _ES384_P
+    u1 = x1 * z2z2 % _ES384_P
+    u2 = x2 * z1z1 % _ES384_P
+    s1 = y1 * z2 * z2z2 % _ES384_P
+    s2 = y2 * z1 * z1z1 % _ES384_P
+    if u1 == u2:
+        if s1 != s2:
+            return (0, 1, 0)
+        return _es384_doble(p1)
+    h = (u2 - u1) % _ES384_P
+    r = (s2 - s1) % _ES384_P
+    h2 = h * h % _ES384_P
+    h3 = h2 * h % _ES384_P
+    x3 = (r * r - h3 - 2 * u1 * h2) % _ES384_P
+    y3 = (r * (u1 * h2 - x3) - s1 * h3) % _ES384_P
+    z3 = h * z1 * z2 % _ES384_P
+    return (x3, y3, z3)
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _es384_multiplicar(k, punto):
+    if punto is None:
+        return None
+    resultado = (0, 1, 0)
+    actual = (punto[0], punto[1], 1)
+    while k:
+        if k & 1:
+            resultado = _es384_suma(resultado, actual)
+        actual = _es384_doble(actual)
+        k >>= 1
+    if resultado[2] == 0:
+        return None
+    inv_z = pow(resultado[2], _ES384_P - 2, _ES384_P)
+    inv_z2 = inv_z * inv_z % _ES384_P
+    return (resultado[0] * inv_z2 % _ES384_P,
+            resultado[1] * inv_z2 * inv_z % _ES384_P)
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _es384_sumar_afines(p1, p2):
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    suma = _es384_suma((p1[0], p1[1], 1), (p2[0], p2[1], 1))
+    if suma[2] == 0:
+        return None
+    inv_z = pow(suma[2], _ES384_P - 2, _ES384_P)
+    inv_z2 = inv_z * inv_z % _ES384_P
+    return (suma[0] * inv_z2 % _ES384_P, suma[1] * inv_z2 * inv_z % _ES384_P)
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _generar_clave_es384():
+    privada = secrets.randbelow(_ES384_N - 1) + 1
+    x, y = _es384_multiplicar(privada, _ES384_G)
+    publica = _ES384_SPKI + x.to_bytes(48, "big") + y.to_bytes(48, "big")
+    return privada, base64.b64encode(publica).decode("ascii").rstrip("=")
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _firmar_es384(privada, datos):
+    z = int.from_bytes(hashlib.sha384(datos).digest(), "big")
+    while True:
+        k = secrets.randbelow(_ES384_N - 1) + 1
+        x, _y = _es384_multiplicar(k, _ES384_G)
+        r = x % _ES384_N
+        if r == 0:
+            continue
+        s = (pow(k, _ES384_N - 2, _ES384_N) * (z + r * privada)) % _ES384_N
+        if s == 0:
+            continue
+        if s > _ES384_N // 2:
+            s = _ES384_N - s
+        return _b64url(r.to_bytes(48, "big") + s.to_bytes(48, "big"))
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _verificar_jwt_es384(token, publica_b64):
+    try:
+        partes = token.split(".")
+        if len(partes) != 3:
+            return False
+        head_b64, body_b64, sig_b64 = partes
+        cabecera = json.loads(_b64url_decode(head_b64).decode("utf-8"))
+        if not isinstance(cabecera, dict) or cabecera.get("alg") != "ES384":
+            return False
+        firma = _b64url_decode(sig_b64)
+        publica = base64.b64decode(publica_b64 + "=" * ((-len(publica_b64)) % 4))
+        if len(firma) != 96 or len(publica) != 120 or not publica.startswith(_ES384_SPKI):
+            return False
+        r = int.from_bytes(firma[:48], "big")
+        s = int.from_bytes(firma[48:], "big")
+        if not (1 <= r < _ES384_N and 1 <= s < _ES384_N):
+            return False
+        qx = int.from_bytes(publica[24:72], "big")
+        qy = int.from_bytes(publica[72:120], "big")
+        z = int.from_bytes(hashlib.sha384((head_b64 + "." + body_b64).encode("ascii")).digest(), "big")
+        w = pow(s, _ES384_N - 2, _ES384_N)
+        u1 = z * w % _ES384_N
+        u2 = r * w % _ES384_N
+        punto = _es384_sumar_afines(_es384_multiplicar(u1, _ES384_G),
+                                    _es384_multiplicar(u2, (qx, qy)))
+        return punto is not None and punto[0] % _ES384_N == r
+    except Exception:
+        return False
+
+
+# Script creado por Toki | @Toki-2626 en youtube
+def _jwt(payload_dict, clave_privada=None, clave_publica=None):
+    if clave_privada is None:
+        clave_privada, clave_publica = _generar_clave_es384()
+    header = {"alg": "ES384"}
     head = _b64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
     body = _b64url(json.dumps(payload_dict, separators=(",", ":"),
                                ensure_ascii=False).encode("utf-8"))
-    sig = _b64url(b"\x01" * 96)
+    sig = _firmar_es384(clave_privada, (head + "." + body).encode("ascii"))
     return head + "." + body + "." + sig
 
 
 # Script creado por Toki | @Toki-2626 en youtube
 def build_login_packet(username, client_uuid, client_random_id, server_address, skin_rgba):
+    ahora = int(time.time())
+    clave_privada, clave_publica = _generar_clave_es384()
     chain_token = _jwt({
         "extraData": {"displayName": username, "identity": client_uuid, "XUID": ""},
-        "identityPublicKey": MOJANG_PUBKEY,
-    })
+        "identityPublicKey": clave_publica,
+        "nbf": ahora - 60,
+        "exp": ahora + 3600,
+    }, clave_privada, clave_publica)
     chain_json = json.dumps({"chain": [chain_token]}, separators=(",", ":")).encode("utf-8")
     skin_token = _jwt({
         "ServerAddress": server_address,
@@ -1260,7 +1440,12 @@ def build_login_packet(username, client_uuid, client_random_id, server_address, 
         "SkinId": "Steve",
         "SkinData": base64.b64encode(skin_rgba).decode("ascii"),
         "CapeData": "",
-    })
+        "nbf": ahora - 60,
+        "exp": ahora + 3600,
+    }, clave_privada, clave_publica)
+    if not (_verificar_jwt_es384(chain_token, clave_publica)
+            and _verificar_jwt_es384(skin_token, clave_publica)):
+        raise ValueError("firma ES384 inválida")
     skin_raw = skin_token.encode("utf-8")
     inner = le32(len(chain_json)) + chain_json + le32(len(skin_raw)) + skin_raw
     compressed = zlib.compress(inner)
@@ -1625,6 +1810,9 @@ class Bot:
         self._autenticado = False
         self._entrada_anotada = False
         self._mensajes_recientes = []
+        self._panel_pendientes = []
+        self._panel_siguiente = 0.0
+        self._candado_panel = threading.Lock()
 
         self.bytes_skin = bytes_skin if bytes_skin is not None else bytes((200, 160, 120, 255)) * (64 * 32)
         self.nombre_skin = nombre_skin
@@ -1657,6 +1845,12 @@ class Bot:
         self._hp = 20.0
         self._hp_max = 20.0
         self._muerto = False
+        self._respawn_intentos = 0
+        self._respawn_siguiente = 0.0
+        self._respawn_ultimo_envio = 0.0
+        self._respawn_desde = 0.0
+        self._respawn_pos = None
+        self._respawn_confirmado_en = -1e9
         self._lista_jugadores = {}
         self._jugadores_por_uuid = {}
         self._objetivos_muertos = {}
@@ -1711,6 +1905,7 @@ class Bot:
         self._gamemode = 0
         self._ajustes_aventura = (0, 0, 0)
         self._captcha_codigo = None
+        self._captcha_modo = "codigo"
         self._captcha_responder_en = 0.0
         self._captcha_ultimo = None
         self._captcha_verificado = False
@@ -1840,6 +2035,7 @@ class Bot:
         self.inicio_juego_el = None
         self.momento_spawn = None
         self.auth_enviado = False
+        self._auth_espera_hasta = 0.0
         self.radio_enviado = False
         self.chunks_vistos = 0
         self._ultimo_ping = 0.0
@@ -2138,6 +2334,194 @@ class Bot:
             return 0
 
     # Script creado por Toki | @Toki-2626 en youtube
+    def _limpiar_movimiento(self):
+        self._objetivo = None
+        self._limite_objetivo = 0.0
+        self._primer_paso = True
+        self._saltos = 0
+        self._salto_pedido = False
+        self._salto_en = time.monotonic()
+        self._ruta = []
+        self._loco_estado = "quieto"
+        self._velocidad = 0.0
+        self._espera_hasta = 0.0
+        self._sprint_activo = False
+        self._impulso = None
+        self._progreso_pos = None
+        self._progreso_desde = 0.0
+        self._progreso_intentos = None
+        self._intentos_movimiento = 0
+        self._desvio = None
+        self._desvio_hasta = 0.0
+        self._loco_corregido = False
+        self._goto_anotado = False
+        self._camino = []
+        self._camino_meta = None
+        self._camino_bloqueos = {}
+        self._camino_prog_pos = None
+        self._camino_prog_desde = 0.0
+        self._camino_prog_intentos = None
+        self._camino_sin_ruta_desde = 0.0
+        self._camino_modo = ""
+        self._vuelo_en_curso = False
+        self._farm_prog_pos = None
+        self._farm_prog_desde = 0.0
+        self._farm_prog_intentos = None
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _limpiar_farm_transitorio(self):
+        self._farm_fase = "buscar"
+        self._farm_bloque = None
+        self._farm_meta = 0
+        self._farm_stand = None
+        self._farm_stands = []
+        self._farm_pendiente = None
+        self._farm_desde = 0.0
+        self._farm_item_eid = None
+        self._farm_item_ok = False
+        self._farm_recogida_paso = 0
+        self._farm_recogida_mejor = None
+        self._farm_recogida_inicio = 0.0
+        self._farm_soltando = []
+        self._farm_hoja_pos = None
+        self._farm_hoja_desde = 0.0
+        self._farm_hoja_fabricada = False
+        self._farm_obstruccion_fallos = 0
+        self._farm_obstruccion_inicio = 0.0
+        self._farm_obstruccion_pos = None
+        self._farm_spawn_cuando = 0.0
+        self._farm_mina_col = None
+        self._farm_mina_obj = None
+        self._farm_mina_desde = 0.0
+        self._farm_mina_inicio_y = None
+        self._farm_mina_rotos = 0
+        self._farm_salida_cuando = 0.0
+        self._farm_salida_pos = None
+        self._farm_drops_eids = {}
+        self._farm_drops_aceptados = 0
+        self._farm_drops_total = 0
+        self._farm_drops_registrados = False
+        self._farm_verificar_desde = 0.0
+        self._farm_entrega_intentos = 0
+        self._farm_dejar_pos = None
+        self._farm_parcial_estado = ""
+        self._farm_parcial_intentos = 0
+        self._farm_parcial_desde = 0.0
+        self._farm_intentos = 0
+        self._farm_rechazado = False
+        self._entrega_desde = 0.0
+        self._farm_tpa_cuando = 0.0
+        self._farm_crafteo_pendiente = None
+        self._farm_crafteo_desde = 0.0
+        self._farm_crafteo_intentos = 0
+        self._farm_mesa_pos = None
+        self._farm_mesa_ok = False
+        self._farm_mesa_desde = 0.0
+        self._farm_mesa_intentos = 0
+        self._farm_pico_slot = -1
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _descartar_bloque_farm_actual(self):
+        if self._farm_bloque is None:
+            return
+        bx0, _by0, bz0 = self._farm_bloque
+        for pos in list(self._troncos):
+            if pos[0] == bx0 and pos[2] == bz0:
+                self._farm_descartados.add(pos)
+        self._farm_descartados.add(self._farm_bloque)
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _marcar_muerto(self):
+        if self._muerto:
+            return
+        self._muerto = True
+        self._hp = 0.0
+        self._respawn_intentos = 0
+        self._respawn_siguiente = 0.0
+        self._respawn_ultimo_envio = 0.0
+        self._respawn_desde = time.monotonic()
+        self._descartar_bloque_farm_actual()
+        self._limpiar_movimiento()
+        self._limpiar_farm_transitorio()
+        self._pvp_objetivo_eid = None
+        self._pvp_objetivo_nombre = ""
+        self._pvp_siguiente_ataque = 0.0
+        self._pvp_combate_desde = 0.0
+        self._pvp_esquiva_hasta = 0.0
+        self._pvp_ultimo_objetivo = None
+        self._equipo_objetivo_eid = None
+        self._equipo_objetivo_desde = 0.0
+        self._registrar(traducir("log_respawn"))
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _enviar_respawn(self, ahora=None, coords=None):
+        if coords is None:
+            coords = self._respawn_pos or self.ancla or self.posicion
+        if coords is None:
+            return False
+        rx, ry, rz = coords
+        accion = (bytes((PID_PLAYER_ACTION,)) + belong(self.id_entidad or 0)
+                  + struct.pack(">iiiii", ACTION_SPAWN_SAME_DIMENSION, int(rx), int(ry), int(rz), 0))
+        self._enviar_paquete(accion)
+        if ahora is None:
+            ahora = time.monotonic()
+        self._respawn_ultimo_envio = ahora
+        self._respawn_siguiente = ahora + RESPAWN_INTERVALO
+        return True
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _respawn_tick(self):
+        if not self._muerto:
+            return False
+        if self.estado != STATE_SPAWNED or self.posicion is None:
+            return False
+        ahora = time.monotonic()
+        if self._respawn_intentos == 0 or ahora >= self._respawn_siguiente:
+            if self._respawn_intentos < RESPAWN_MAX_INTENTOS:
+                if self._enviar_respawn(ahora):
+                    self._respawn_intentos += 1
+            else:
+                self._finalizar_respawn()
+                return False
+        return self._muerto
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _finalizar_respawn(self):
+        self._descartar_bloque_farm_actual()
+        self._limpiar_movimiento()
+        self._limpiar_farm_transitorio()
+        if self.posicion is not None:
+            self.ancla = self.posicion
+        self._farm_recogidos = {}
+        self._farm_recolectados_total = {}
+        self._muerto = False
+        self._respawn_intentos = 0
+        self._respawn_siguiente = 0.0
+        self._respawn_ultimo_envio = 0.0
+        self._respawn_desde = 0.0
+        self._respawn_pos = None
+        self._respawn_confirmado_en = time.monotonic()
+        self._hp = max(self._hp, self._hp_max)
+        self._pvp_objetivo_eid = None
+        self._pvp_objetivo_nombre = ""
+        self._pvp_siguiente_ataque = 0.0
+        self._pvp_combate_desde = 0.0
+        self._pvp_esquiva_hasta = 0.0
+        self._pvp_ultimo_objetivo = None
+        self._equipo_objetivo_eid = None
+        self._equipo_objetivo_desde = 0.0
+        self._auto_equipo_pendiente = True
+        self._auto_equipo_proximo = 0.0
+        self._objetivos_muertos.clear()
+        self._inventario = [[0, 0, 0] for _ in range(36)]
+        self._inv_espejo = {}
+        self._takes_vistos = {}
+        self._inv_flotante = {}
+        self._hotbar_mapeo = []
+        self._slot_equipado = -1
+        self._armadura = [[0, 0, 0] for _ in range(4)]
+
+    # Script creado por Toki | @Toki-2626 en youtube
     def _handle_mc_buffer(self, buffer):
         if buffer and buffer[0] == 0xFE:
             buffer = buffer[1:]
@@ -2202,6 +2586,7 @@ class Bot:
                 if self.estado != STATE_SPAWNED:
                     self.estado = STATE_SPAWNED
                     self.momento_spawn = time.monotonic()
+                    self._auth_espera_hasta = self.momento_spawn + CAPTCHA_ESPERA_PROMPT
                     self._salto_pedido = False
                     self._saltos = 0
                     self._salto_en = self.momento_spawn
@@ -2260,57 +2645,15 @@ class Bot:
                 rx, ry, rz = struct.unpack_from(">fff", body, 0)
             except Exception:
                 return
+            self._respawn_pos = (rx, ry, rz)
+            if not self._muerto:
+                self._marcar_muerto()
             self.posicion = (rx, ry, rz)
             self.ancla = (rx, ry, rz)
-            self._objetivo = None
-            self._primer_paso = True
-            self._saltos = 0
-            self._salto_pedido = False
-            self._salto_en = time.monotonic()
-            self._farm_prog_pos = None
-            self._farm_prog_desde = 0.0
-            self._farm_prog_intentos = None
-            self._camino_prog_pos = None
-            self._camino_prog_desde = 0.0
-            self._camino_prog_intentos = None
-            self._progreso_pos = None
-            self._progreso_desde = 0.0
-            self._progreso_intentos = None
-            self._velocidad = 0.0
-            self._ruta = []
-            self._loco_estado = "quieto"
-            accion = (bytes((PID_PLAYER_ACTION,)) + belong(self.id_entidad or 0)
-                      + struct.pack(">iiiii", ACTION_SPAWN_SAME_DIMENSION, int(rx), int(ry), int(rz), 0))
-            self._enviar_paquete(accion)
-            self._registrar(traducir("log_respawn"))
-            self._farm_recogidos = {}
-            self._farm_recolectados_total = {}
-            self._farm_soltando = []
-            self._muerto = False
-            self._hp = max(self._hp, self._hp_max)
-            self._pvp_objetivo_eid = None
-            self._pvp_siguiente_ataque = 0.0
-            self._equipo_objetivo_eid = None
-            self._auto_equipo_pendiente = True
-            self._farm_fase = "buscar"
-            self._farm_pendiente = None
-            self._farm_stand = None
-            self._farm_stands = []
-            self._farm_item_eid = None
-            self._farm_item_ok = False
-            self._camino = []
-            self._impulso = None
-            self._inventario = [[0, 0, 0] for _ in range(36)]
-            self._inv_espejo = {}
-            self._takes_vistos = {}
-            self._inv_flotante = {}
-            self._hotbar_mapeo = []
-            if self._farm_bloque is not None:
-                bx0, _by0, bz0 = self._farm_bloque
-                for pos in list(self._troncos):
-                    if pos[0] == bx0 and pos[2] == bz0:
-                        self._farm_descartados.add(pos)
-                self._farm_descartados.add(self._farm_bloque)
+            ahora_r = time.monotonic()
+            if not (self._respawn_intentos > 0 and ahora_r - self._respawn_ultimo_envio < 0.35):
+                self._enviar_respawn(ahora_r, (rx, ry, rz))
+            self._finalizar_respawn()
             return
         if pid == PID_MOVE_PLAYER:
             try:
@@ -2351,6 +2694,12 @@ class Bot:
                         pass
                     if self.ancla is None:
                         self.ancla = (mx, my, mz)
+                    if self._muerto and self._respawn_intentos > 0:
+                        confirmar = (mmode == 1)
+                        if not confirmar and self._respawn_pos is not None:
+                            confirmar = math.hypot(mx - self._respawn_pos[0], mz - self._respawn_pos[2]) <= 3.0
+                        if confirmar:
+                            self._finalizar_respawn()
                 else:
                     clave = self._jugadores_por_eid.get(eid)
                     if clave is not None and clave in self._jugadores:
@@ -2521,16 +2870,27 @@ class Bot:
                     raw_n, off_u = leer_texto(body, off_u)
                     nombre_u = raw_n.decode("utf-8", "replace")
                     if nombre_u == "generic.health" and (eid_u == 0 or eid_u == self.id_entidad):
+                        if vval_u <= 0.0 and not self._muerto and time.monotonic() - self._respawn_confirmado_en < RESPAWN_GRACIA_SALUD:
+                            continue
                         self._hp = float(vval_u)
                         self._hp_max = float(vmax_u)
-                        if self._hp > 0.0:
-                            self._muerto = False
+                        if self._hp <= 0.0:
+                            self._marcar_muerto()
+                        elif self._muerto:
+                            self._finalizar_respawn()
             except Exception:
                 pass
             return
         if pid == PID_SET_HEALTH:
             try:
-                self._hp = float(struct.unpack_from(">i", body, 0)[0])
+                valor_h = float(struct.unpack_from(">i", body, 0)[0])
+                if valor_h <= 0.0 and not self._muerto and time.monotonic() - self._respawn_confirmado_en < RESPAWN_GRACIA_SALUD:
+                    return
+                self._hp = valor_h
+                if valor_h <= 0.0:
+                    self._marcar_muerto()
+                elif self._muerto:
+                    self._finalizar_respawn()
             except Exception:
                 pass
             return
@@ -2541,16 +2901,14 @@ class Bot:
                 ahora_ev = time.monotonic()
                 if eid_ev == 0 or eid_ev == self.id_entidad:
                     if evento_ev == ENTITY_EVENT_DEATH:
-                        self._muerto = True
-                        self._pvp_objetivo_eid = None
-                        self._pvp_objetivo_nombre = ""
-                        self._pvp_siguiente_ataque = 0.0
-                        self._equipo_objetivo_eid = None
+                        self._marcar_muerto()
                     elif evento_ev == ENTITY_EVENT_RESPAWN:
-                        self._muerto = False
-                        self._hp = max(self._hp, self._hp_max)
-                        self._objetivos_muertos.clear()
-                        self._auto_equipo_pendiente = True
+                        if self._muerto:
+                            self._finalizar_respawn()
+                        else:
+                            self._hp = max(self._hp, self._hp_max)
+                            self._objetivos_muertos.clear()
+                            self._auto_equipo_pendiente = True
                     elif evento_ev == ENTITY_EVENT_HURT:
                         self._registrar("Recibí daño (hp %.1f)" % self._hp)
                 elif evento_ev == ENTITY_EVENT_DEATH:
@@ -2837,6 +3195,61 @@ class Bot:
         return _capcha.extraer_codigo(limpio)
 
     # Script creado por Toki | @Toki-2626 en youtube
+    def _extraer_mate(self, limpio):
+        if _capcha is None or not hasattr(_capcha, "extraer_mate"):
+            return None
+        return _capcha.extraer_mate(limpio)
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _es_codigo_erroneo(self, limpio):
+        if _capcha is not None and hasattr(_capcha, "es_codigo_erroneo"):
+            return _capcha.es_codigo_erroneo(limpio)
+        return (any(p in limpio for p in (
+            "codigo erroneo", "código erróneo", "codigo incorrecto",
+            "código incorrecto", "codigo invalido", "código inválido",
+            "wrong code", "incorrect code", "invalid code", "wrong captcha"))
+            or ("wrong" in limpio and ("code" in limpio or "captcha" in limpio)))
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _es_respuesta_incorrecta(self, limpio):
+        if _capcha is not None and hasattr(_capcha, "es_respuesta_incorrecta"):
+            return _capcha.es_respuesta_incorrecta(limpio)
+        return "respuesta incorrecta" in limpio
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _es_limite_intentos(self, limpio):
+        if _capcha is not None and hasattr(_capcha, "es_limite_intentos"):
+            return _capcha.es_limite_intentos(limpio)
+        return "demasiados intentos" in limpio
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _es_no_disponible(self, limpio):
+        if _capcha is not None and hasattr(_capcha, "es_no_disponible"):
+            return _capcha.es_no_disponible(limpio)
+        return "no hay captcha disponible" in limpio
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _es_auth_requerida(self, limpio):
+        return (("must" in limpio and ("/register" in limpio or "/login" in limpio))
+                or ("necesitas" in limpio and ("registr" in limpio or "iniciar sesion" in limpio or "loguear" in limpio)))
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    @staticmethod
+    def _es_auth_exitosa(limpio):
+        if any(p in limpio for p in (
+                "ya estas login", "ya estas logueado", "ya estas autenticado",
+                "has iniciado sesion", "sesion iniciada")):
+            return True
+        if ("cuenta" in limpio and ("creada" in limpio or "registrada" in limpio)
+                and any(p in limpio for p in ("exito", "correctamente", "correcta"))):
+            return True
+        if (("regist" in limpio or "login" in limpio or "autentic" in limpio)
+                and any(p in limpio for p in ("successful", "correctamente", "correcta",
+                                              "exitos", "success", "exito"))):
+            return True
+        return False
+
+    # Script creado por Toki | @Toki-2626 en youtube
     def _mostrar_chat(self, body):
         try:
             typ = body[0]
@@ -2859,31 +3272,68 @@ class Bot:
                 msg, off = leer_texto(body, off)
                 text = msg.decode("utf-8", "replace")
                 self._registrar("server: " + text)
-            limpio = re.sub(r"§.", "", text).lower()
+            limpio = _capcha.limpiar(text) if _capcha is not None else re.sub(r"§.", "", text).lower()
             if _capcha is not None and _capcha.es_verificado(limpio):
                 self._captcha_codigo = None
                 self._captcha_verificado = True
                 if not self._autenticado:
                     self.auth_enviado = False
+                    self._auth_reintentos = 0
                 if self._me_autentique_pendiente:
                     self._me_autentique_pendiente = False
                     self._enviar_paquete(build_text_chat(self.nombre_usuario, "me autentique"))
+            elif self._es_codigo_erroneo(limpio) or self._es_respuesta_incorrecta(limpio):
+                self._captcha_codigo = None
+                self._captcha_reenviado = True
+            elif self._es_limite_intentos(limpio):
+                self._captcha_codigo = None
+                self._captcha_reenviado = True
+                if self._captcha_modo == "mate" and self._captcha_ultimo:
+                    self._captcha_codigo = self._captcha_ultimo
+                    self._captcha_responder_en = time.monotonic() + 30.0
+                    self._captcha_respondido_en = 0.0
+            elif self._es_no_disponible(limpio):
+                self._captcha_codigo = None
+                self._captcha_verificado = True
             else:
-                codigo_c = self._extraer_codigo(limpio)
-                if codigo_c and codigo_c != self._captcha_ultimo:
-                    self._captcha_codigo = codigo_c
-                    self._captcha_ultimo = codigo_c
-                    self._captcha_verificado = False
-                    self._captcha_reenviado = False
-                    self._captcha_responder_en = time.monotonic() + 0.8
+                mate_c = self._extraer_mate(limpio)
+                if mate_c is not None:
+                    if mate_c != self._captcha_ultimo or self._captcha_modo != "mate":
+                        self._captcha_modo = "mate"
+                        self._captcha_codigo = mate_c
+                        self._captcha_ultimo = mate_c
+                        self._captcha_verificado = False
+                        self._captcha_reenviado = False
+                        self._captcha_responder_en = time.monotonic() + 0.8
+                else:
+                    codigo_c = self._extraer_codigo(limpio)
+                    if codigo_c and (codigo_c != self._captcha_ultimo or self._captcha_modo != "codigo"):
+                        self._captcha_modo = "codigo"
+                        self._captcha_codigo = codigo_c
+                        self._captcha_ultimo = codigo_c
+                        self._captcha_verificado = False
+                        self._captcha_reenviado = False
+                        self._captcha_responder_en = time.monotonic() + 0.8
+            if (self._captcha_modo == "mate" and self._captcha_ultimo
+                    and not self._captcha_verificado and self._es_auth_requerida(limpio)
+                    and not self._captcha_codigo):
+                self._captcha_codigo = self._captcha_ultimo
+                self._captcha_respondido_en = 0.0
+                self._captcha_reenviado = False
+                self._captcha_responder_en = time.monotonic() + 0.5
             if ("unknown command" in limpio or "commands.generic.notfound" in limpio
                     or "comando desconocido" in limpio or "comando no encontrado" in limpio):
                 self._sin_auth_plugin = True
-            if ("regist" in limpio or "login" in limpio or "autentic" in limpio) and ("successful" in limpio or "correctamente" in limpio or "correcta" in limpio or "exitos" in limpio):
+            if self._es_auth_exitosa(limpio):
                 if not self._autenticado:
                     self._autenticado = True
+                    if (self._captcha_modo != "mate" and self._captcha_ultimo
+                            and not self._captcha_codigo):
+                        self._captcha_verificado = True
                     if self._captcha_codigo:
                         self._me_autentique_pendiente = True
+                        if self._captcha_modo == "mate" and self._captcha_responder_en > time.monotonic() + 0.2:
+                            self._captcha_responder_en = time.monotonic() + 0.2
                     else:
                         self._enviar_paquete(build_text_chat(self.nombre_usuario, "me autentique"))
             self._cambiar_auth_si_pide(text)
@@ -2902,14 +3352,16 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _enviar_auth_y_mensaje(self):
+        if self._muerto or self._captcha_bloquea_auth():
+            return
+        if time.monotonic() < getattr(self, "_auth_espera_hasta", 0.0):
+            return
         if self.auth_enviado:
-            if not self._autenticado and not getattr(self, "_captcha_codigo", None) and getattr(self, "_auth_reintentos", 0) < 1 and time.monotonic() - self._auth_cuando > 12.0:
+            if not self._autenticado and getattr(self, "_auth_reintentos", 0) < 1 and time.monotonic() - self._auth_cuando > 12.0:
                 self._auth_reintentos = getattr(self, "_auth_reintentos", 0) + 1
                 self.auth_enviado = False
             else:
                 return
-        if self._captcha_codigo:
-            return
         self.auth_enviado = True
         self._autenticado = False
         self._auth_enviado = self.comando_auth
@@ -2943,7 +3395,7 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _comprobar_repeticiones(self):
-        if not self._repitiendo or not self.mensaje_personalizado:
+        if not self._repitiendo or not self.mensaje_personalizado or self._muerto or self._captcha_bloquea():
             return
         now = time.monotonic()
         if now < self._siguiente_envio:
@@ -2979,10 +3431,35 @@ class Bot:
         self.inicio_juego_el = None
         self.momento_spawn = None
         self.auth_enviado = False
+        self._auth_espera_hasta = 0.0
         self._pago_enviado = False
         self.radio_enviado = False
         self.chunks_vistos = 0
         self._ultimo_ping = time.monotonic()
+        self._hp = 20.0
+        self._hp_max = 20.0
+        self._muerto = False
+        self._respawn_intentos = 0
+        self._respawn_siguiente = 0.0
+        self._respawn_ultimo_envio = 0.0
+        self._respawn_desde = 0.0
+        self._respawn_pos = None
+        self._respawn_confirmado_en = -1e9
+        self._pvp_objetivo_eid = None
+        self._pvp_objetivo_nombre = ""
+        self._pvp_siguiente_ataque = 0.0
+        self._pvp_combate_desde = 0.0
+        self._pvp_esquiva_hasta = 0.0
+        self._pvp_ultimo_objetivo = None
+        self._armadura = [[0, 0, 0] for _ in range(4)]
+        self._auto_equipo_pendiente = True
+        self._auto_equipo_proximo = 0.0
+        self._objetivos_muertos = {}
+        self._equipo_objetivo_eid = None
+        self._equipo_objetivo_desde = 0.0
+        self._equipo_ignorados = {}
+        self._sprint_activo = False
+        self._impulso = None
         self._auth_enviado = None
         self._auth_hasta = 0.0
         self._auth_cuando = 0.0
@@ -3028,6 +3505,7 @@ class Bot:
         self._gamemode = 0
         self._ajustes_aventura = (0, 0, 0)
         self._captcha_codigo = None
+        self._captcha_modo = "codigo"
         self._captcha_responder_en = 0.0
         self._captcha_ultimo = None
         self._captcha_verificado = False
@@ -3145,6 +3623,8 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _emitir_paso(self, nx, ny, nz, altura_salto=0.0):
+        if self._muerto:
+            return
         impulso = getattr(self, "_impulso", None)
         if impulso is not None:
             nx += impulso[0]
@@ -3460,21 +3940,57 @@ class Bot:
         self._registrar(traducir("move_target_log", x=int(destino[0]), z=int(destino[2])))
 
     # Script creado por Toki | @Toki-2626 en youtube
+    def _captcha_bloquea(self):
+        if getattr(self, "_captcha_codigo", None):
+            return True
+        if getattr(self, "_captcha_ultimo", None) and not getattr(self, "_captcha_verificado", False):
+            respondido = getattr(self, "_captcha_respondido_en", 0.0)
+            if respondido <= 0.0:
+                return True
+            return time.monotonic() - respondido < CAPTCHA_ESPERA_VERIFICACION
+        return False
+
+    # Script creado por Toki | @Toki-2626 en youtube
+    def _captcha_bloquea_auth(self):
+        if getattr(self, "_captcha_modo", "codigo") == "mate":
+            return False
+        return self._captcha_bloquea()
+
+    # Script creado por Toki | @Toki-2626 en youtube
     def _responder_capcha_si_toca(self):
+        if self._muerto:
+            return
         ahora = time.monotonic()
         if self._captcha_codigo and ahora >= self._captcha_responder_en:
+            mate = getattr(self, "_captcha_modo", "codigo") == "mate"
+            if mate and not self._puede_usar_comandos():
+                return
             codigo = self._captcha_codigo
             self._captcha_codigo = None
             self._captcha_respondido_en = ahora
             self._captcha_reenviado = False
-            self._enviar_paquete(build_text_chat(self.nombre_usuario, codigo))
-            self._registrar("Captcha contestado: %s" % codigo)
+            if mate:
+                self._enviar_paquete(build_text_chat(self.nombre_usuario, "/captcha " + codigo))
+                self._registrar("Captcha contestado: /captcha %s" % codigo)
+            else:
+                if not self._autenticado:
+                    self.auth_enviado = False
+                    self._auth_reintentos = 0
+                self._enviar_paquete(build_text_chat(self.nombre_usuario, codigo))
+                self._registrar("Captcha contestado: %s" % codigo)
             return
-        if self._captcha_ultimo and self._captcha_respondido_en and not self._captcha_verificado and not self._captcha_reenviado and ahora - self._captcha_respondido_en > 5.0:
+        if (self._captcha_ultimo and self._captcha_respondido_en
+                and not self._captcha_verificado and not self._captcha_reenviado
+                and (getattr(self, "_captcha_modo", "codigo") == "mate" or not self._autenticado)
+                and ahora - self._captcha_respondido_en > 5.0):
+            mate = getattr(self, "_captcha_modo", "codigo") == "mate"
+            if mate and not self._puede_usar_comandos():
+                return
+            texto = ("/captcha " + self._captcha_ultimo) if mate else self._captcha_ultimo
             self._captcha_reenviado = True
             self._captcha_respondido_en = ahora
-            self._enviar_paquete(build_text_chat(self.nombre_usuario, self._captcha_ultimo))
-            self._registrar("Captcha reenviado: %s" % self._captcha_ultimo)
+            self._enviar_paquete(build_text_chat(self.nombre_usuario, texto))
+            self._registrar("Captcha reenviado: %s" % texto)
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _es_equipo_util(self, sid_i, meta_i=0):
@@ -3789,7 +4305,7 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _money_tick(self):
-        if not self.modo_money or self._pago_enviado or not self.comando_pago:
+        if self._muerto or not self.modo_money or self._pago_enviado or not self.comando_pago:
             return False
         if not self._auth_enviado or not self._puede_usar_comandos():
             return False
@@ -3800,12 +4316,22 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _mover_bot(self):
+        self._respawn_tick()
+        if self._muerto:
+            return
         self._auto_equipo_tick()
+        if (self.estado == STATE_SPAWNED and not self._autenticado
+                and not getattr(self, "_sin_auth_plugin", False)
+                and not self._captcha_bloquea_auth()):
+            if not self.auth_enviado or (
+                    time.monotonic() - self._auth_cuando > 12.0
+                    and getattr(self, "_auth_reintentos", 0) < 1):
+                self._enviar_auth_y_mensaje()
         self._responder_capcha_si_toca()
         if self._inv_espejo and time.monotonic() - self._flotante_ultimo_intento > 3.0:
             self._flotante_ultimo_intento = time.monotonic()
             self._mover_flotante_a_principal()
-        if self._captcha_ultimo and not self._captcha_verificado:
+        if self._captcha_bloquea():
             if self.posicion is not None and self.id_entidad is not None and time.monotonic() >= self._siguiente_movimiento:
                 self.yaw = (self.yaw + 3.0) % 360.0
                 self._emitir_paso(self.posicion[0], self.posicion[1], self.posicion[2])
@@ -4328,6 +4854,8 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _enviar_accion_bloque(self, accion, bloque):
+        if self._muerto:
+            return
         bx, by, bz = bloque
         x, _y, z = self.posicion
         dx = (bx + 0.5) - x
@@ -4342,6 +4870,8 @@ class Bot:
 
     # Script creado por Toki | @Toki-2626 en youtube
     def _soltar_item(self, item_id, meta, cantidad):
+        if self._muerto:
+            return
         cantidad = max(1, min(64, int(cantidad)))
         for idx_s, (sid_s, cnt_s, meta_s) in enumerate(self._inventario):
             if sid_s == item_id and meta_s == meta and cnt_s >= cantidad:
@@ -4888,7 +5418,7 @@ class Bot:
 
 # Script creado por Toki | @Toki-2626 en youtube
     def _farm_tick(self):
-        if self.estado != STATE_SPAWNED or self.id_entidad is None:
+        if self._muerto or self.estado != STATE_SPAWNED or self.id_entidad is None:
             return
         if self._auth_enviado and not self._puede_usar_comandos():
             return
@@ -4901,7 +5431,7 @@ class Bot:
         if ahora - getattr(self, "_ultima_telemetria_en", 0.0) >= 5.0:
             self._ultima_telemetria_en = ahora
             self._escribir_telemetria()
-        if self._captcha_ultimo and not self._captcha_verificado:
+        if self._captcha_bloquea():
             return
         if ahora - self._ultimo_paso_en > 0.12:
             if self._velocidad > 0.9:
@@ -5618,6 +6148,49 @@ class Bot:
     def _enviar_texto(self, message):
         self._enviar_paquete(build_text_chat(self.nombre_usuario, message))
 
+# Script creado por Toki | @Toki-2626 en youtube
+    def _panel_bot_listo(self):
+        if self._muerto or self.estado != STATE_SPAWNED or self.id_entidad is None or self.socket is None:
+            return False
+        if self._captcha_bloquea():
+            return False
+        if not (self._autenticado or getattr(self, "_sin_auth_plugin", False)):
+            if self._auth_enviado is None or not self.auth_enviado:
+                return False
+            if not self._puede_usar_comandos():
+                return False
+        return True
+
+# Script creado por Toki | @Toki-2626 en youtube
+    def enviar_texto_panel(self, message):
+        if self.estado in (STATE_FAILED, STATE_DISCONNECTED) or self.evento_parada.is_set() or self._evento_salida.is_set():
+            return "offline"
+        with self._candado_panel:
+            ahora = time.monotonic()
+            if (not self._panel_pendientes and self._panel_bot_listo()
+                    and ahora >= self._panel_siguiente):
+                self._enviar_texto(message)
+                self._panel_siguiente = ahora + INTERVALO_MIN_MENSAJE
+                return "sent"
+            self._panel_pendientes.append((message, ahora))
+            del self._panel_pendientes[:-50]
+        return "queued"
+
+# Script creado por Toki | @Toki-2626 en youtube
+    def _procesar_panel_pendientes(self):
+        if not self._panel_pendientes:
+            return
+        with self._candado_panel:
+            if not self._panel_pendientes:
+                return
+            ahora = time.monotonic()
+            if ahora < self._panel_siguiente or not self._panel_bot_listo():
+                return
+            mensaje, _creado = self._panel_pendientes.pop(0)
+            self._enviar_texto(mensaje)
+            self._panel_siguiente = ahora + INTERVALO_MIN_MENSAJE
+        self._registrar(traducir("panel_queued_sent", text=mensaje))
+
     # Script creado por Toki | @Toki-2626 en youtube
     def _esperar_sin_conexion(self, want_id, timeout_s):
         deadline = time.monotonic() + timeout_s
@@ -5770,6 +6343,7 @@ class Bot:
                 self._enviar_acks()
                 self._reenviar_viejos()
                 self._comprobar_repeticiones()
+                self._procesar_panel_pendientes()
                 self._mover_bot()
                 now = time.monotonic()
                 if now - self._ultimo_ping >= 4.0:
@@ -6150,7 +6724,7 @@ def mostrar_banner():
     print(col("╔════════════════════════════════════╗", "1;36"))
     print(col("║", "1;36") + col("          MCBOT PE 0.15.10          ", "1;35")
           + col("║", "1;36"))
-    print(col("║", "1;36") + col("             TOKI                 ", "1;32")
+    print(col("║", "1;36") + col("             TOKITO                 ", "1;32")
           + col("║", "1;36"))
     print(col("╚════════════════════════════════════╝", "1;36"))
     print(col("Script Creador Por Toki | @Toki-2626 en youtube", "1;35"))
@@ -6492,17 +7066,20 @@ def preguntar_ruta_skin():
 
 
 # Script creado por Toki | @Toki-2626 en youtube
-def menu_admin_v2(bots, lista_skins):
+def menu_admin_v2(bots, lista_skins, reconectar=None):
     global _ADMIN_QUIET_ACTIVE
     _ADMIN_QUIET_ACTIVE = True
     try:
-        return _menu_admin_v2_interno(bots, lista_skins)
+        return _menu_admin_v2_interno(bots, lista_skins, reconectar)
+    except EOFError:
+        print(col(traducir("input_closed_exit"), "1;33"))
+        return None
     finally:
         _ADMIN_QUIET_ACTIVE = False
 
 
 # Script creado por Toki | @Toki-2626 en youtube
-def _menu_admin_v2_interno(bots, lista_skins):
+def _menu_admin_v2_interno(bots, lista_skins, reconectar=None):
     while True:
         if bots and all(b.estado in (STATE_FAILED, STATE_DISCONNECTED) for b in bots):
             break
@@ -6514,7 +7091,7 @@ def _menu_admin_v2_interno(bots, lista_skins):
         print("4. " + traducir("admin_skins"))
         print("5. " + traducir("admin_manage"))
         print("6. " + traducir("admin_status"))
-        print("7. " + traducir("admin_back"))
+        print("7. " + traducir("admin_watch"))
         print("8. " + traducir("admin_farm"))
         print("9. " + traducir("admin_exit"))
         try:
@@ -6527,10 +7104,15 @@ def _menu_admin_v2_interno(bots, lista_skins):
             if targets:
                 text = pedir_texto("text_prompt")
                 for i, b in enumerate(targets):
-                    b._enviar_texto(text)
-                    print(col(traducir("msg_sent_from", name=b.nombre_usuario), "32"))
+                    resultado = b.enviar_texto_panel(text)
+                    if resultado == "sent":
+                        print(col(traducir("msg_sent_from", name=b.nombre_usuario), "32"))
+                    elif resultado == "queued":
+                        print(col(traducir("msg_queued_from", name=b.nombre_usuario), "1;33"))
+                    else:
+                        print(col(traducir("bot_not_connected", name=b.nombre_usuario), "1;31"))
                     if i < len(targets) - 1:
-                        time.sleep(0.3)
+                        time.sleep(0.55)
         elif choice == "2":
             targets = elegir_destinatarios(bots)
             if targets:
@@ -6538,10 +7120,15 @@ def _menu_admin_v2_interno(bots, lista_skins):
                 if not cmd.startswith("/"):
                     cmd = "/" + cmd
                 for i, b in enumerate(targets):
-                    b._enviar_texto(cmd)
-                    print(col(traducir("cmd_sent_from", name=b.nombre_usuario, cmd=cmd), "32"))
+                    resultado = b.enviar_texto_panel(cmd)
+                    if resultado == "sent":
+                        print(col(traducir("cmd_sent_from", name=b.nombre_usuario, cmd=cmd), "32"))
+                    elif resultado == "queued":
+                        print(col(traducir("cmd_queued_from", name=b.nombre_usuario, cmd=cmd), "1;33"))
+                    else:
+                        print(col(traducir("bot_not_connected", name=b.nombre_usuario), "1;31"))
                     if i < len(targets) - 1:
-                        time.sleep(0.3)
+                        time.sleep(0.55)
         elif choice == "3":
             targets = elegir_destinatarios(bots)
             if targets:
@@ -6638,8 +7225,12 @@ def _menu_admin_v2_interno(bots, lista_skins):
                     if sub == "1":
                         print(col(detalle_bot(bot), "36"))
                     elif sub == "2":
-                        bot._evento_reinicio.set()
-                        print(col(traducir("bot_reconnected", name=bot.nombre_usuario), "1;32"))
+                        ok_rec = (reconectar(bot) if reconectar is not None
+                                  else (bot._evento_reinicio.set() or True))
+                        if ok_rec:
+                            print(col(traducir("bot_reconnected", name=bot.nombre_usuario), "1;32"))
+                        else:
+                            print(col(traducir("bot_not_connected", name=bot.nombre_usuario), "1;31"))
                     elif sub == "3":
                         aplicar_skin_aleatoria(bot, lista_skins)
                     elif sub == "4":
@@ -6700,24 +7291,40 @@ def _menu_admin_v2_interno(bots, lista_skins):
                     break
                 elif sub == "1":
                     if not bot.farm_usuario:
-                        receptor_f = ""
-                        while not receptor_f:
-                            receptor_f = input(col("Receptor: ", "36") + ": ").strip()
-                        bot.farm_usuario = receptor_f
-                    raw_cant = input(col("Cantidad (3): ", "36") + ": ").strip()
-                    try:
-                        bot.farm_cantidad = max(1, int(raw_cant)) if raw_cant else (bot.farm_cantidad or 3)
-                    except Exception:
-                        bot.farm_cantidad = bot.farm_cantidad or 3
+                        bot.farm_usuario = pedir_usuario_farm()
+                    raw_cant = input(_etiqueta(traducir("prompt_farm_amount"), bot.farm_cantidad or 3)).strip()
+                    if raw_cant:
+                        try:
+                            valor_cant = int(raw_cant)
+                        except Exception:
+                            valor_cant = 0
+                        if valor_cant <= 0:
+                            print(col(traducir("farm_invalid_amount"), "1;31"))
+                            continue
+                        bot.farm_cantidad = valor_cant
+                    elif not bot.farm_cantidad:
+                        bot.farm_cantidad = 3
                     bot.es_farm = True
                     bot._farm_fase = "buscar"
                     bot._farm_etapa = "madera"
                     bot._farm_drop_id = BLOCK_LOG
+                    bot._farm_bloque = None
+                    bot._farm_stand = None
+                    bot._farm_pendiente = None
+                    bot._farm_item_eid = None
+                    bot._farm_soltando = []
+                    bot._farm_drops_eids = {}
+                    bot._farm_drops_aceptados = 0
+                    bot._farm_drops_registrados = False
+                    bot._farm_hoja_pos = None
+                    bot._farm_obstruccion_fallos = 0
                     bot._farm_madera_entregada = False
                     bot._farm_recogidos = {}
                     bot._farm_parcial_confirmado = False
                     bot._farm_parcial_estado = ""
                     bot._farm_parcial_intentos = 0
+                    bot._farm_desde = 0.0
+                    bot._farm_prog_desde = 0.0
                     bot._registrar("Farm: activado desde Bots V2 (%s, receptor %s, cantidad %d)" % (getattr(bot, "_farm_modo", "automatico"), bot.farm_usuario, bot.farm_cantidad))
                     print(col("%s: FARM activado (%s, receptor %s, cantidad %d)" % (bot.nombre_usuario, getattr(bot, "_farm_modo", "automatico"), bot.farm_usuario, bot.farm_cantidad), "1;32"))
                 elif sub == "2":
@@ -6775,7 +7382,9 @@ def _menu_admin_v2_interno(bots, lista_skins):
                     print(col(traducir("invalid_option"), "1;31"))
         elif choice == "7":
             print(col(traducir("watch_hint"), "2"))
-            while not any(True for _ in []):
+            while True:
+                if all(b.estado in (STATE_FAILED, STATE_DISCONNECTED) for b in bots):
+                    break
                 mostrar_estado(bots)
                 try:
                     r, _w, _x = select.select([sys.stdin], [], [], 5)
@@ -6783,7 +7392,12 @@ def _menu_admin_v2_interno(bots, lista_skins):
                     time.sleep(5)
                     continue
                 if r:
-                    line = sys.stdin.readline()
+                    try:
+                        line = sys.stdin.readline()
+                    except Exception:
+                        return
+                    if line == "":
+                        return
                     break
         elif choice == "9":
             return
@@ -7004,10 +7618,33 @@ def iniciar():
         else:
             time.sleep(0.15)
 
+    def reconectar_bot(bot):
+        if evento_parada.is_set():
+            return False
+        try:
+            pos = bots.index(bot)
+        except ValueError:
+            return False
+        bot._evento_salida.clear()
+        hilo = threads[pos] if pos < len(threads) else None
+        if hilo is not None and hilo.is_alive():
+            bot._evento_reinicio.set()
+            return True
+        bot._evento_reinicio.clear()
+        bot.motivo_fallo = ""
+        bot.estado = STATE_NEW
+        nuevo = threading.Thread(target=bot.ejecutar, name="bot-%d" % bot.index, daemon=False)
+        if pos < len(threads):
+            threads[pos] = nuevo
+        else:
+            threads.append(nuevo)
+        nuevo.start()
+        return True
+
     interrupted = False
     try:
         if modo == "v2":
-            menu_admin_v2(bots, lista_skins)
+            menu_admin_v2(bots, lista_skins, reconectar_bot)
         elif modo == "pvp":
             menu_pvp(bots, lista_skins)
         else:
