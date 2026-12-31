@@ -10,9 +10,9 @@ Proyecto gratuito y de código abierto. Si pagaste por este script, te estafaron
 
 ## ✨ Correcciones / Fixes
 
-- ✅ Bots V2.
-- ♻️ Respawn automático (Invisible).
-- 🔐 Captchas modernos (Fácil de parchear; recomiendo mejorarlo).
+- ✅ Bots V2 (Ahora funcionan todas las opciones)
+- ♻️ Respawn automático (Invisibles).
+- 🔐 Captchas modernos (Fácil de parchear recomiendo mejorarlo).
 - 🆔 Firmas independientes.
 - 🛠️ Syntax Errors.
 
